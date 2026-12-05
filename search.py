@@ -2,32 +2,40 @@
 import re
 
 
+_QUOTED_SPEECH = re.compile(r'"[^"]*"')
+_TRAILING_EXCLUSION = re.compile(
+    r'(?:,\s*not(?!\s+only\b)\s+|\bwithout\s+)'
+    r'([^,;.!?"]+?)[.!?]*\s*$',
+    re.IGNORECASE,
+)
+_ARTICLES = {"a", "an", "the"}
+
+
 def words(text):
     return set(re.findall(r"\w+", text.lower()))
 
 
-_NEGATIVE_CLAUSE = re.compile(
-    r"\b(?:not(?!\s+only\b)|without|excluding|except(?:\s+for)?|instead\s+of)\s+"
-    r"([^,;.!?]+?)(?=[,;.!?]|\s+but\b|$)",
-    re.IGNORECASE,
-)
-_FILLER = set("a an the and but of me show find please".split())
-
-
 def search(query, windows):
-    excluded = [
-        words(clause) - _FILLER for clause in _NEGATIVE_CLAUSE.findall(query)
-    ]
-    terms = words(_NEGATIVE_CLAUSE.sub(" ", query))
-    if excluded:
-        terms -= _FILLER
+    terms = words(query)
+    excluded = set()
+    # Keep offsets aligned with the original query and block matches across speech.
+    masked_query = _QUOTED_SPEECH.sub(
+        lambda match: '"' * len(match.group()), query
+    )
+    exclusion = _TRAILING_EXCLUSION.search(masked_query)
+    if exclusion:
+        positive = words(query[:exclusion.start()])
+        object_terms = words(exclusion.group(1)) - _ARTICLES
+        if positive and object_terms:
+            terms = positive
+            excluded = object_terms
+
     ranked = []
     for window in windows:
-        indexed = words(window["visual"] + " " + window["speech"])
-        if any(group and group <= indexed for group in excluded):
+        if excluded and excluded <= words(window["visual"]):
             continue
-        matches = terms & indexed
-        if matches or (excluded and not terms):
+        matches = terms & words(window["visual"] + " " + window["speech"])
+        if matches:
             ranked.append((len(matches), window))
     ranked.sort(key=lambda match: match[0], reverse=True)
     return [window for _, window in ranked]

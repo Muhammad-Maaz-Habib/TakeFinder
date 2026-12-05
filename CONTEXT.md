@@ -1,27 +1,23 @@
 # TakeFinder software factory
 
-**Context version 2.0.0 · Owner Maaz · c0mpiled-15, SanFransokyo #3**
+Context version: 3.0.0
 
-TakeFinder helps an editor find the moment they remember in a local video library. A query can describe what is visible or what someone says. The search result an editor opens first should identify the correct clip and land within two seconds of the moment.
+## Product and ownership
 
-## Ownership and scope
+TakeFinder helps a video editor find a remembered moment using a description of what they saw or heard. Search runs offline against a local index. The product contract is `search(query, windows)`, which returns ranked windows. Each window has a clip filename, start and end times in seconds, a visual description and speech.
 
-Maaz owns the software factory on the `factory` branch and the single search improvement it produces for the 90-second demo. The product owner handles the player and indexing on `product`. The interface between the two is the existing `search(query, windows)` function. A window supplies a clip filename, start and end times in seconds, a visual description and speech. The sample index is hand-labeled. Search and replay must run offline with that index.
+Maaz owns the software factory on `factory`. The product owner handles the player and indexing on `product`. The 90-second demo follows one real search correction from an editor's report through independent review and executed tests. Use the public sample index for the demo. Keep private footage, private editor logs and credentials out of shared project memory.
 
-This brief replaces the Unsave AI product plan in context version 1.0.0. The team's “Own Your Own Intelligence” theme carries through in local search, editor-controlled corrections and reproducible evidence. The hackathon deliverables are the repository and a 90-second demo. The supplied event deadline is December 5, 2026 at 8:30 PM JST.
+## The factory's job
 
-## Correction to verified change
+The local runner owns assignment, handoffs, review, testing and repair. It takes a ready task from the backlog and pins its base revision, expected behavior, change scope and shared context. For a search correction, it runs the baseline search and records the actual top result. A passing report needs no repair.
 
-1. Start at the upstream factory baseline. Run `python3 evaluate.py` and retain its actual output.
-2. The editor supplies a query, the correct clip and the expected second. Run the current search, record its top result (including no match) and compare it to that answer.
-3. Freeze the expected answers before generation. On a miss, send the coding agent the failed example, the observed result and the current `search.py`. Keep the held-out wording outside the agent handoff.
-4. Apply the proposed search-only diff in an isolated working copy. A verifier runs the existing evaluator on the original cases, the correction and the held-out rewording. Each must return the expected top clip with an absolute timestamp error of at most two seconds, inclusive.
-5. Retain the original miss, agent input and diff, baseline revision, and actual verification output. A failing candidate stays unmerged. The verified branch goes to review by PR against `factory`, with a single command that replays the evidence.
+The planner translates a reproduced miss into a work order. The engineer proposes a change to the permitted source. A fresh reviewer independently inspects the proposal against its work order, product contract and privacy constraints. QA applies the candidate in an isolated copy and executes the evaluator. A candidate can go to the owner only after independent approval and passing tests for that same candidate. The owner decides whether to merge the PR.
 
-Keep private footage, editor logs and credentials local. Use the public sample index for the demo. Generalize the search behavior across descriptions and windows. Queries, clip names, timestamps, original cases, and the held-out answer are never tuning targets to hard-code or edit to pass a test.
+For each search case, the top result must be the expected clip and its start must be within two seconds of the expected time, inclusive. Preserve earlier cases and use a held-out rewording. Freeze answers before generation. Only the verifier receives the held-out case. Keep observed misses, candidate code, review findings and test evidence in the run record so the next task can start without learning a demo answer.
 
-## Demo handoff
+## Shared project memory
 
-Show the editor's correction and actual wrong hit, then the agent's diff and the same search after repair. Finish with the regression and held-out results. The measurable claim is one verified improvement on the sample index. The passing evidence and reproduction command belong in the repository alongside the change.
+This file carries the product contract and factory mandate. `AGENTS.md` gives the agents their operating rules. `brain/decisions.md` records scope decisions. `brain/backlog.json` supplies task IDs, prerequisites, permitted files and attempt limits. The runner pairs each agent's role with its guardian instructions and supplies the same versioned project context across its sessions.
 
-The verified example is “Show me the empty desk, not the red notebook.” The baseline returned `take1.mp4` at 2s. The patched search returned the expected `take2.mp4` at 4s. Both original cases and the held-out wording passed. Run `python3 factory.py replay` from this checkout to see the recorded diff applied and the evaluator run again. See [the run evidence](demo/verification.json).
+The durable run record tracks assignments, inputs, outputs, decisions and test results. A context version and content hash bind each handoff to its run. The runner checks that context before dispatch and on return. It routes rejected work back to engineering within the task's attempt limit and records a blocker when it cannot proceed. On restart it uses the saved state and validates its inputs before continuing. The human owner resolves changes to requirements and decides whether to start a new run under updated context.
