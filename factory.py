@@ -181,6 +181,10 @@ def test_patch(run, diff, report, expected_source=None):
     with tempfile.TemporaryDirectory() as temp:
         tree = Path(temp) / "candidate"
         shutil.copytree(source, tree)
+        # Git on Windows can materialize the recorded baseline with CRLF. The
+        # candidate diff and source hashes are based on canonical Git text.
+        search_file = tree / "search.py"
+        search_file.write_bytes(search_file.read_bytes().replace(b"\r\n", b"\n"))
         actual_before = top_hit(tree, case)
         report["actual_before"] = actual_before
         if actual_before != observation["actual"] or passes(actual_before, case):
@@ -196,7 +200,6 @@ def test_patch(run, diff, report, expected_source=None):
             raise ValueError("Candidate must change only search.py")
         command(["git", "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-"],
                 tree, data=diff, env=env)
-        search_file = tree / "search.py"
         if not search_file.is_file() or search_file.is_symlink():
             raise ValueError("Candidate must leave a regular search.py file")
         candidate = search_file.read_bytes()

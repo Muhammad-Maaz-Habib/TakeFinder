@@ -81,6 +81,13 @@ class SearchGateTests(unittest.TestCase):
         report = self.check_candidate(PROPOSED.rstrip("\n"))
         self.assertTrue(report["verified"], report)
 
+    def test_crlf_checkout_replays_the_same_canonical_diff(self):
+        checked_out = ORIGINAL.replace("\n", "\r\n").encode()
+        (self.source / "search.py").write_bytes(checked_out)
+        report = self.check_candidate()
+        self.assertTrue(report["verified"], report)
+        self.assertEqual((self.source / "search.py").read_bytes(), checked_out)
+
 
 if __name__ == "__main__":
     unittest.main()
