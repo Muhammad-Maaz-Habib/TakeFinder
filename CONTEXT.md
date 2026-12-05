@@ -23,3 +23,5 @@ Keep private footage, editor logs and credentials local. Use the public sample i
 ## Demo handoff
 
 Show the editor's correction and actual wrong hit, then the agent's diff and the same search after repair. Finish with the regression and held-out results. The measurable claim is one verified improvement on the sample index. The passing evidence and reproduction command belong in the repository alongside the change.
+
+The verified example is “Show me the empty desk, not the red notebook.” The baseline returned `take1.mp4` at 2s. The patched search returned the expected `take2.mp4` at 4s. Both original cases and the held-out wording passed. Run `python3 factory.py replay` from this checkout to see the recorded diff applied and the evaluator run again. See [the run evidence](demo/verification.json).
