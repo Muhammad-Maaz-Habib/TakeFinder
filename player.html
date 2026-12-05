@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TakeFinder</title>
+<style>
+body{max-width:46rem;margin:5vh auto;padding:1rem;background:#171920;color:#f8f5ef;font:1rem/1.5 system-ui}
+input,button{font:inherit;padding:.5rem}video{width:100%;margin-top:1rem;background:#101114}
+#results button{display:block;margin:.5rem 0;text-align:left} label{display:block;margin:1rem 0}
+</style>
+<h1>TakeFinder</h1>
+<label>Choose videos matching your index <input id="clips" type="file" accept="video/*" multiple></label>
+<form><label>Describe the moment <input id="query" required placeholder="red notebook start again"></label><button>Find moments</button></form>
+<p id="status" role="status"></p><section id="results"></section><video controls></video>
+<script>
+const video = document.querySelector('video');
+let activeFile, localUrl;
+document.querySelector('form').onsubmit = async event => {
+  event.preventDefault();
+  const results = document.querySelector('#results');
+  const status = document.querySelector('#status');
+  results.replaceChildren();
+  try {
+    const response = await fetch('/search?q=' + encodeURIComponent(document.querySelector('#query').value));
+    if (!response.ok) throw Error();
+    const hits = await response.json();
+    status.textContent = hits.length ? '' : 'No matching moments found.';
+    for (const hit of hits) {
+      const button = document.createElement('button');
+      button.textContent = hit.clip + ' · ' + hit.start + 's · ' + hit.visual;
+      button.onclick = async () => {
+        const file = Array.from(document.querySelector('#clips').files).find(f => f.name === hit.clip);
+        if (!file) { status.textContent = 'Choose ' + hit.clip + ' above to play this moment.'; return; }
+        if (activeFile !== file) {
+          if (localUrl) URL.revokeObjectURL(localUrl);
+          activeFile = file;
+          localUrl = URL.createObjectURL(file);
+          video.src = localUrl;
+        }
+        video.currentTime = hit.start;
+        try { await video.play(); status.textContent = ''; }
+        catch { status.textContent = 'Playback failed. Check the video format.'; }
+      };
+      results.append(button);
+    }
+  } catch { status.textContent = 'Could not read the local video index.'; }
+};
+</script></html>
